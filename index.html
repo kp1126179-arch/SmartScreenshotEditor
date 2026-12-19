@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <meta name="theme-color" content="#0a0e1a" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>AutoScan Screenshot Editor</title>
+  <style>
+    /* Zero external CSS/font links on load so the app opens instantly on Android */
+    :root {
+      --bg-0: #0a0e1a;
+      --bg-1: #121829;
+      --bg-2: #1c2540;
+      --bg-3: #2e3a5c;
+      --border: #1c2540;
+      --border-strong: #2e3a5c;
+      --text-0: #f5f7ff;
+      --text-1: #dde3f5;
+      --text-2: #9aa6c7;
+      --accent: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: var(--bg-0);
+      color: var(--text-1);
+      font-family: Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-2);
+      color: var(--text-1);
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 12px;
+      padding: 8px 11px;
+      transition: transform 0.06s ease, background-color 0.12s ease;
+      user-select: none;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    button:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:active {
+      background-color: var(--accent-hover);
+    }
+    .btn-success {
+      background-color: var(--emerald-dark);
+      border-color: var(--emerald);
+      color: #fff;
+    }
+    .btn-danger {
+      background-color: rgba(127, 29, 29, 0.75);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+    .btn-active-blue {
+      background-color: rgba(139, 92, 246, 0.2);
+      border-color: var(--accent);
+      color: #c4b5fd;
+    }
+    .btn-active-amber {
+      background-color: rgba(245, 158, 11, 0.2);
+      border-color: var(--amber);
+      color: #fcd34d;
+    }
+
+    /* Header */
+    .header {
+      flex-shrink: 0;
+      background-color: rgba(18, 24, 41, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px 8px;
+      z-index: 20;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-0);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 0;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .toolbar::-webkit-scrollbar {
+      display: none;
+    }
+    .toolbar button {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    /* Status & Eyedropper Banner */
+    .banner {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      background-color: rgba(76, 29, 149, 0.55);
+      border-bottom: 1px solid rgba(139, 92, 246, 0.4);
+      color: #ede9fe;
+      z-index: 20;
+    }
+    .banner.success {
+      background-color: rgba(6, 78, 59, 0.65);
+      border-bottom-color: rgba(16, 185, 129, 0.45);
+      color: #d1fae5;
+    }
+    .banner.error {
+      background-color: rgba(127, 29, 29, 0.75);
+      border-bottom-color: rgba(239, 68, 68, 0.45);
+      color: #fee2e2;
+    }
+    .banner.amber {
+      background-color: rgba(120, 53, 15, 0.8);
+      border-bottom-color: rgba(245, 158, 11, 0.55);
+      color: #fef3c7;
+    }
+    .banner-close {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-size: 14px;
+      padding: 2px 6px;
+    }
+
+    /* Main Viewport */
+    .viewport {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y pinch-zoom;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      background-color: var(--bg-0);
+    }
+    .empty-state {
+      width: 100%;
+      max-width: 320px;
+      text-align: center;
+      background-color: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 20px;
+    }
+    .empty-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background-color: var(--bg-2);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin: 0 auto 12px;
+    }
+    .empty-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-0);
+      margin: 0 0 6px;
+    }
+    .empty-desc {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-2);
+      margin: 0 0 16px;
+    }
+    .canvas-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: auto;
+    }
+    #editorCanvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: #000;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+    }
+
+    /* Bottom Edit Sheet */
+    .edit-sheet {
+      flex-shrink: 0;
+      width: 100%;
+      max-height: 58dvh;
+      overflow-y: auto;
+      background-color: var(--bg-1);
+      border-top: 1px solid var(--border-strong);
+      border-radius: 18px 18px 0 0;
+      padding: 12px 14px 18px;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+      z-index: 30;
+    }
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .sheet-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #a78bfa;
+    }
+    .sheet-header-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .field {
+      margin-bottom: 11px;
+    }
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-bottom: 5px;
+    }
+    .mono-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text-1);
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      background-color: var(--bg-0);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      color: var(--text-0);
+      font-family: inherit;
+      outline: none;
+    }
+    input[type="text"] {
+      padding: 10px 12px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+    select {
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      height: 38px;
+    }
+
+    /* Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background-color: var(--bg-2);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+
+    .size-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-btn {
+      width: 40px;
+      height: 36px;
+      padding: 0;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Weight Grid */
+    .weight-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+    }
+    .weight-btn {
+      padding: 8px 2px;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    /* Font & Color Row */
+    .style-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      gap: 8px;
+      align-items: end;
+    }
+    .color-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--bg-0);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 4px 6px;
+      height: 38px;
+    }
+    input[type="color"] {
+      width: 26px;
+      height: 26px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .color-meta {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-1);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .eyedropper-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .eyedropper-row button {
+      flex: 1;
+      padding: 7px 6px;
+      font-size: 11px;
+    }
+
+    /* Position Nudge Section */
+    .position-box {
+      border-top: 1px solid var(--border);
+      padding-top: 11px;
+      margin-top: 6px;
+    }
+    .position-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .position-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-0);
+      display: block;
+    }
+    .offset-readout {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #a78bfa;
+    }
+    .position-tools {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .nudge-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .nudge-btn {
+      height: 50px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .nudge-btn:active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .nudge-sub {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-top: 3px;
+    }
+
+    /* Export Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90dvh;
+      background-color: var(--bg-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .modal-head h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-0);
+    }
+    .modal-note {
+      font-size: 12px;
+      color: var(--text-2);
+      margin: 0 0 10px;
+      line-height: 1.4;
+    }
+    .modal-img-wrap {
+      flex: 1;
+      overflow: auto;
+      background-color: #000;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .modal-img-wrap img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .modal-download-link {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      background-color: var(--emerald-dark);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden File Input -->
+  <input id="fileInput" type="file" accept="image/*" class="hidden" />
+
+  <!-- Top Header -->
+  <header class="header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon">AS</div>
+        <h1 class="brand-title">AutoScan Screenshot Editor</h1>
+      </div>
+      <div class="header-actions">
+        <button id="uploadBtn" type="button">Upload</button>
+        <button id="saveBtn" type="button" class="btn-success" disabled>Save PNG</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button id="scanBtn" type="button" class="btn-primary" disabled>Auto Scan</button>
+      <button id="toggleBoxesBtn" type="button" disabled>Show Boxes: OFF</button>
+      <button id="addManualBtn" type="button" disabled>+ Manual Box</button>
+    </div>
+  </header>
+
+  <!-- Status Banner -->
+  <div id="statusBanner" class="banner hidden">
+    <span id="statusText">Ready</span>
+    <button id="statusCloseBtn" type="button" class="banner-close" aria-label="Close banner">✕</button>
+  </div>
+
+  <!-- Main Canvas Viewport -->
+  <main id="viewport" class="viewport">
+    <!-- Empty State -->
+    <div id="emptyState" class="empty-state">
+      <div class="empty-icon">🖼️</div>
+      <h2 class="empty-title">Upload Screenshot</h2>
+      <p class="empty-desc">
+        Screenshot exact 1:1 original resolution mein load hoga. <b>Auto Scan</b> dabakar kisi bhi word ya number par tap karein aur turant edit karein.
+      </p>
+      <button id="emptyUploadBtn" type="button" class="btn-primary" style="width:100%; padding:11px; font-size:14px;">
+        Choose Screenshot
+      </button>
+    </div>
+
+    <!-- Canvas Container -->
+    <div id="canvasContainer" class="canvas-wrap hidden">
+      <canvas id="editorCanvas"></canvas>
+    </div>
+  </main>
+
+  <!-- Bottom Edit Sheet -->
+  <section id="editSheet" class="edit-sheet hidden">
+    <div class="sheet-header">
+      <span id="sheetTitle" class="sheet-title">Edit Word</span>
+      <div class="sheet-header-btns">
+        <button id="resetWordBtn" type="button">Reset</button>
+        <button id="deleteWordBtn" type="button" class="btn-danger hidden">Delete</button>
+        <button id="doneBtn" type="button" class="btn-primary">Done</button>
+      </div>
+    </div>
+
+    <!-- Replacement Text -->
+    <div class="field">
+      <div class="field-label-row">
+        <label for="textInput">Replacement Text / Number</label>
+      </div>
+      <input id="textInput" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type new text or number..." />
+    </div>
+
+    <!-- Font Size -->
+    <div class="field">
+      <div class="field-label-row">
+        <span>Font Size</span>
+        <span id="fontSizeVal" class="mono-val">24px</span>
+      </div>
+      <div class="size-row">
+        <button id="fontMinusBtn" type="button" class="step-btn" aria-label="Decrease font size">−</button>
+        <input id="fontSizeSlider" type="range" min="8" max="200" step="0.5" value="24" />
+        <button id="fontPlusBtn" type="button" class="step-btn" aria-label="Increase font size">+</button>
+      </div>
+    </div>
+
+    <!-- Boldness / Stroke -->
+    <div class="field">
+      <div class="field-label-row">
+        <span>Boldness / Stroke</span>
+        <span id="strokeVal" class="mono-val">0.0px</span>
+      </div>
+      <input id="strokeSlider" type="range" min="0" max="1.5" step="0.1" value="0" />
+    </div>
+
+    <!-- Font Weight Buttons -->
+    <div class="field">
+      <div class="field-label-row"><span>Weight</span></div>
+      <div class="weight-grid">
+        <button type="button" data-weight="400" class="weight-btn">400</button>
+        <button type="button" data-weight="500" class="weight-btn">500</button>
+        <button type="button" data-weight="600" class="weight-btn">600</button>
+        <button type="button" data-weight="700" class="weight-btn">700</button>
+        <button type="button" data-weight="800" class="weight-btn">800</button>
+        <button type="button" data-weight="900" class="weight-btn">900</button>
+      </div>
+    </div>
+
+    <!-- Font Family + Colors -->
+    <div class="field">
+      <div class="style-grid">
+        <div>
+          <div class="field-label-row"><label for="fontFamilySelect">Font</label></div>
+          <select id="fontFamilySelect">
+            <option value="Roboto, system-ui, sans-serif">Roboto / System</option>
+            <option value="Arial, Helvetica, sans-serif">Arial / Sans</option>
+            <option value="Inter, system-ui, sans-serif">Inter / UI</option>
+            <option value="'SF Pro Text', system-ui, sans-serif">SF Pro / Clean</option>
+            <option value="monospace">Monospace</option>
+          </select>
+        </div>
+        <div>
+          <div class="field-label-row"><span>Text Color</span></div>
+          <div class="color-box">
+            <input id="textColorInput" type="color" value="#ffffff" />
+            <span id="textColorHex" class="color-meta">#FFFFFF</span>
+          </div>
+        </div>
+        <div>
+          <div class="field-label-row"><span>BG Color</span></div>
+          <div class="color-box">
+            <input id="bgColorInput" type="color" value="#000000" />
+            <span id="bgModeLabel" class="color-meta" style="color:#34d399;">Auto</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Eyedropper Buttons -->
+      <div class="eyedropper-row">
+        <button id="pickTextBtn" type="button">💧 Pick Text Color</button>
+        <button id="pickBgBtn" type="button">💧 Pick BG Color</button>
+      </div>
+    </div>
+
+    <!-- Position (Upar / Neeche / Left / Right) -->
+    <div class="position-box">
+      <div class="position-header">
+        <div>
+          <span class="position-title">Position (Upar / Neeche / Left / Right)</span>
+          <span id="offsetVal" class="offset-readout">X: 0px, Y: 0px</span>
+        </div>
+        <div class="position-tools">
+          <button id="stepToggleBtn" type="button" class="btn-active-blue">Step: 1px</button>
+          <button id="nudgeResetBtn" type="button">Reset Pos</button>
+        </div>
+      </div>
+      <div class="nudge-grid">
+        <button id="nudgeLeftBtn" type="button" class="nudge-btn" aria-label="Move Left">
+          ←<span class="nudge-sub">Left</span>
+        </button>
+        <button id="nudgeUpBtn" type="button" class="nudge-btn" aria-label="Move Up">
+          ↑<span class="nudge-sub">Upar</span>
+        </button>
+        <button id="nudgeDownBtn" type="button" class="nudge-btn" aria-label="Move Down">
+          ↓<span class="nudge-sub">Neeche</span>
+        </button>
+        <button id="nudgeRightBtn" type="button" class="nudge-btn" aria-label="Move Right">
+          →<span class="nudge-sub">Right</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lossless PNG Export Fallback Modal -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Lossless PNG Ready</h3>
+        <button id="closeExportModalBtn" type="button" style="padding:4px 9px;">✕</button>
+      </div>
+      <p class="modal-note">
+        Agar automatic download start na ho, toh neeche image ko <b>long-press karke "Download image"</b> karein.
+      </p>
+      <div class="modal-img-wrap">
+        <img id="exportPreviewImg" alt="Edited Screenshot PNG" />
+      </div>
+      <div class="modal-actions">
+        <a id="exportDownloadLink" class="modal-download-link" download="edited-screenshot.png">Download PNG</a>
+        <button id="closeExportModalBtn2" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- DOM References ----------
+      const $ = (id) => document.getElementById(id);
+
+      const els = {
+        fileInput: $('fileInput'),
+        uploadBtn: $('uploadBtn'),
+        emptyUploadBtn: $('emptyUploadBtn'),
+        scanBtn: $('scanBtn'),
+        toggleBoxesBtn: $('toggleBoxesBtn'),
+        addManualBtn: $('addManualBtn'),
+        saveBtn: $('saveBtn'),
+        statusBanner: $('statusBanner'),
+        statusText: $('statusText'),
+        statusCloseBtn: $('statusCloseBtn'),
+        emptyState: $('emptyState'),
+        canvasContainer: $('canvasContainer'),
+        canvas: $('editorCanvas'),
+        editSheet: $('editSheet'),
+        sheetTitle: $('sheetTitle'),
+        resetWordBtn: $('resetWordBtn'),
+        deleteWordBtn: $('deleteWordBtn'),
+        doneBtn: $('doneBtn'),
+        textInput: $('textInput'),
+        fontSizeSlider: $('fontSizeSlider'),
+        fontSizeVal: $('fontSizeVal'),
+        fontMinusBtn: $('fontMinusBtn'),
+        fontPlusBtn: $('fontPlusBtn'),
+        strokeSlider: $('strokeSlider'),
+        strokeVal: $('strokeVal'),
+        fontFamilySelect: $('fontFamilySelect'),
+        textColorInput: $('textColorInput'),
+        textColorHex: $('textColorHex'),
+        bgColorInput: $('bgColorInput'),
+        bgModeLabel: $('bgModeLabel'),
+        pickTextBtn: $('pickTextBtn'),
+        pickBgBtn: $('pickBgBtn'),
+        offsetVal: $('offsetVal'),
+        stepToggleBtn: $('stepToggleBtn'),
+        nudgeResetBtn: $('nudgeResetBtn'),
+        nudgeLeftBtn: $('nudgeLeftBtn'),
+        nudgeUpBtn: $('nudgeUpBtn'),
+        nudgeDownBtn: $('nudgeDownBtn'),
+        nudgeRightBtn: $('nudgeRightBtn'),
+        exportModal: $('exportModal'),
+        exportPreviewImg: $('exportPreviewImg'),
+        exportDownloadLink: $('exportDownloadLink'),
+        closeExportModalBtn: $('closeExportModalBtn'),
+        closeExportModalBtn2: $('closeExportModalBtn2')
+      };
+
+      const ctx = els.canvas.getContext('2d');
+
+      // Offscreen canvas storing untouched 1:1 original image pixels
+      const origCanvas = document.createElement('canvas');
+      const origCtx = origCanvas.getContext('2d', { willReadFrequently: true });
+
+      // ---------- Application State ----------
+      const state = {
+        hasImage: false,
+        imgWidth: 0,
+        imgHeight: 0,
+        words: [],         // [{ id, text, bbox: { x0, y0, x1, y1 }, isManual }]
+        edits: {},         // { [id]: { text, fontSize, weight, strokeWidth, fontFamily, textColor, bgColor, topBg, bottomBg, useCustomBg, offsetX, offsetY } }
+        selectedId: null,
+        showBoxes: false,
+        isScanning: false,
+        pickMode: null,    // null | 'text' | 'bg'
+        nudgeStep: 1,
+        manualCounter: 1,
+        tesseractPromise: null,
+        exportBlobUrl: null
+      };
+
+      // ---------- Helpers ----------
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function rgbToHex(r, g, b) {
+        const toHex = (n) => clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0');
+        return '#' + toHex(r) + toHex(g) + toHex(b);
+      }
+
+      function colorDist(a, b) {
+        const dr = a[0] - b[0];
+        const dg = a[1] - b[1];
+        const db = a[2] - b[2];
+        return Math.sqrt(dr * dr + dg * dg + db * db);
+      }
+
+      function averageRgb(list) {
+        if (!list.length) return [255, 255, 255];
+        let r = 0, g = 0, b = 0;
+        for (let i = 0; i < list.length; i++) {
+          r += list[i][0];
+          g += list[i][1];
+          b += list[i][2];
+        }
+        return [r / list.length, g / list.length, b / list.length];
+      }
+
+      function showBanner(msg, type) {
+        els.statusText.textContent = msg;
+        els.statusBanner.className = 'banner';
+        if (type === 'success') els.statusBanner.classList.add('success');
+        else if (type === 'error') els.statusBanner.classList.add('error');
+        else if (type === 'amber') els.statusBanner.classList.add('amber');
+      }
+
+      function hideBanner() {
+        els.statusBanner.classList.add('hidden');
+      }
+
+      function updateShowBoxesUI() {
+        els.toggleBoxesBtn.textContent = state.showBoxes ? 'Show Boxes: ON' : 'Show Boxes: OFF';
+        els.toggleBoxesBtn.classList.toggle('btn-active-blue', state.showBoxes);
+      }
+
+      function updatePickModeUI() {
+        els.pickTextBtn.classList.toggle('btn-active-amber', state.pickMode === 'text');
+        els.pickBgBtn.classList.toggle('btn-active-amber', state.pickMode === 'bg');
+        if (state.pickMode === 'text') {
+          showBanner('Eyedropper ON: Screenshot par Text Color tap karein.', 'amber');
+        } else if (state.pickMode === 'bg') {
+          showBanner('Eyedropper ON: Screenshot par Background Color tap karein.', 'amber');
+        }
+      }
+
+      // ---------- Lazy-Load Tesseract.js v5 ----------
+      function loadTesseract() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        if (state.tesseractPromise) return state.tesseractPromise;
+
+        const urls = [
+          'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+          'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js'
+        ];
+        const tryLoad = (i) => new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = urls[i];
+          script.async = true;
+          const timer = setTimeout(() => { script.remove(); reject(new Error('timeout')); }, 20000);
+          script.onload = () => {
+            clearTimeout(timer);
+            if (window.Tesseract) resolve(window.Tesseract);
+            else reject(new Error('bad'));
+          };
+          script.onerror = () => { clearTimeout(timer); script.remove(); reject(new Error('load')); };
+          document.head.appendChild(script);
+        });
+
+        state.tesseractPromise = (async () => {
+          for (let i = 0; i < urls.length; i++) {
+            try { return await tryLoad(i); } catch (e) { /* try next server */ }
+          }
+          state.tesseractPromise = null;
+          throw new Error('OCR engine load nahi hua. Internet / VPN check karein, ya "+ Manual Box" use karein.');
+        })();
+        return state.tesseractPromise;
+      }
+
+      // ---------- Pixel Style Auto-Matcher (1:1 Original Pixels) ----------
+      function sampleWordStyle(bbox) {
+        const w = state.imgWidth;
+        const h = state.imgHeight;
+        const x0 = clamp(Math.floor(bbox.x0), 0, w - 1);
+        const y0 = clamp(Math.floor(bbox.y0), 0, h - 1);
+        const x1 = clamp(Math.ceil(bbox.x1), x0 + 1, w);
+        const y1 = clamp(Math.ceil(bbox.y1), y0 + 1, h);
+
+        const pad = 2;
+        const sx0 = clamp(x0 - pad, 0, w - 1);
+        const sy0 = clamp(y0 - pad, 0, h - 1);
+        const sx1 = clamp(x1 + pad, sx0 + 1, w);
+        const sy1 = clamp(y1 + pad, sy0 + 1, h);
+
+        const sw = sx1 - sx0;
+        const sh = sy1 - sy0;
+        const data = origCtx.getImageData(sx0, sy0, sw, sh).data;
+
+        const topPixels = [];
+        const bottomPixels = [];
+        const borderPixels = [];
+
+        for (let py = 0; py < sh; py++) {
+          for (let px = 0; px < sw; px++) {
+            const idx = (py * sw + px) * 4;
+            const rgb = [data[idx], data[idx + 1], data[idx + 2]];
+            if (py <= 1) {
+              topPixels.push(rgb);
+              borderPixels.push(rgb);
+            } else if (py >= sh - 2) {
+              bottomPixels.push(rgb);
+              borderPixels.push(rgb);
+            } else if (px <= 1 || px >= sw - 2) {
+              borderPixels.push(rgb);
+            }
+          }
+        }
+
+        const topAvg = averageRgb(topPixels.length ? topPixels : borderPixels);
+        const bottomAvg = averageRgb(bottomPixels.length ? bottomPixels : borderPixels);
+        const bgAvg = averageRgb(borderPixels);
+
+        const inkCandidates = [];
+        let innerCount = 0;
+        for (let py = 2; py < sh - 2; py++) {
+          for (let px = 2; px < sw - 2; px++) {
+            innerCount++;
+            const idx = (py * sw + px) * 4;
+            const rgb = [data[idx], data[idx + 1], data[idx + 2]];
+            const dist = colorDist(rgb, bgAvg);
+            if (dist > 30) {
+              inkCandidates.push({ rgb, dist });
+            }
+          }
+        }
+
+        inkCandidates.sort((a, b) => b.dist - a.dist);
+        const take = Math.max(1, Math.floor(inkCandidates.length * 0.4));
+        const fgAvg = inkCandidates.length
+          ? averageRgb(inkCandidates.slice(0, take).map((c) => c.rgb))
+          : (bgAvg[0] + bgAvg[1] + bgAvg[2] > 382 ? [17, 24, 39] : [255, 255, 255]);
+
+        const inkRatio = innerCount > 0 ? inkCandidates.length / innerCount : 0.2;
+
+        // Accurate 0.80x bounding box height rounded to nearest 0.5px
+        const boxH = Math.max(10, y1 - y0);
+        const estFontSize = clamp(Math.round(boxH * 0.80 * 2) / 2, 8, 200);
+
+        // Favor 700/800 for thick text
+        let estWeight = '400';
+        let estStroke = 0;
+        if (inkRatio >= 0.35) {
+          estWeight = '800';
+          estStroke = 0.4;
+        } else if (inkRatio >= 0.25) {
+          estWeight = '700';
+          estStroke = 0.2;
+        } else if (inkRatio >= 0.19) {
+          estWeight = '600';
+        } else if (inkRatio >= 0.14) {
+          estWeight = '500';
+        }
+
+        return {
+          bgColor: rgbToHex(bgAvg[0], bgAvg[1], bgAvg[2]),
+          topBg: rgbToHex(topAvg[0], topAvg[1], topAvg[2]),
+          bottomBg: rgbToHex(bottomAvg[0], bottomAvg[1], bottomAvg[2]),
+          textColor: rgbToHex(fgAvg[0], fgAvg[1], fgAvg[2]),
+          fontSize: estFontSize,
+          weight: estWeight,
+          strokeWidth: estStroke
+        };
+      }
+
+      // ---------- Renderer ----------
+      function drawScene(targetCtx, includeBoxes) {
+        if (!state.hasImage) return;
+
+        // 1. Exact 1:1 original screenshot
+        targetCtx.clearRect(0, 0, state.imgWidth, state.imgHeight);
+        targetCtx.drawImage(origCanvas, 0, 0);
+
+        // 2. Draw all edited layers
+        for (let i = 0; i < state.words.length; i++) {
+          const word = state.words[i];
+          const edit = state.edits[word.id];
+          if (!edit) continue;
+
+          const b = word.bbox;
+          const pad = 2;
+          const bx = Math.max(0, Math.floor(b.x0 - pad));
+          const by = Math.max(0, Math.floor(b.y0 - pad));
+          const bw = Math.min(state.imgWidth - bx, Math.ceil(b.x1 - b.x0 + pad * 2));
+          const bh = Math.min(state.imgHeight - by, Math.ceil(b.y1 - b.y0 + pad * 2));
+
+          targetCtx.save();
+          if (edit.useCustomBg) {
+            targetCtx.fillStyle = edit.bgColor;
+          } else {
+            const grad = targetCtx.createLinearGradient(0, by, 0, by + bh);
+            grad.addColorStop(0, edit.topBg || edit.bgColor);
+            grad.addColorStop(1, edit.bottomBg || edit.bgColor);
+            targetCtx.fillStyle = grad;
+          }
+          targetCtx.fillRect(bx, by, bw, bh);
+
+          if (edit.text && edit.text.length > 0) {
+            targetCtx.font = `${edit.weight} ${edit.fontSize}px ${edit.fontFamily}`;
+            targetCtx.fillStyle = edit.textColor;
+            targetCtx.textBaseline = 'bottom';
+
+            const drawX = Math.round(b.x0 + (edit.offsetX || 0));
+            const drawY = Math.round(b.y1 + (edit.offsetY || 0));
+            const sw = Number(edit.strokeWidth || 0);
+
+            if (sw > 0) {
+              targetCtx.strokeStyle = edit.textColor;
+              targetCtx.lineWidth = sw;
+              targetCtx.lineJoin = 'round';
+              targetCtx.miterLimit = 2;
+              targetCtx.strokeText(edit.text, drawX, drawY);
+            }
+            targetCtx.fillText(edit.text, drawX, drawY);
+          }
+          targetCtx.restore();
+        }
+
+        // 3. Optional boxes (never rendered during PNG export)
+        if (includeBoxes) {
+          targetCtx.save();
+          const lineW = Math.max(1.5, Math.round(Math.min(state.imgWidth, state.imgHeight) / 450));
+          for (let i = 0; i < state.words.length; i++) {
+            const word = state.words[i];
+            const isSelected = word.id === state.selectedId;
+            if (!state.showBoxes && !isSelected) continue;
+
+            const b = word.bbox;
+            targetCtx.beginPath();
+            targetCtx.lineWidth = isSelected ? lineW * 1.4 : lineW;
+            targetCtx.strokeStyle = isSelected ? '#8b5cf6' : 'rgba(139, 92, 246, 0.72)';
+            targetCtx.setLineDash(isSelected ? [] : [lineW * 3, lineW * 2]);
+            targetCtx.strokeRect(b.x0 - 2, b.y0 - 2, (b.x1 - b.x0) + 4, (b.y1 - b.y0) + 4);
+            if (isSelected) {
+              targetCtx.fillStyle = 'rgba(139, 92, 246, 0.14)';
+              targetCtx.fillRect(b.x0 - 2, b.y0 - 2, (b.x1 - b.x0) + 4, (b.y1 - b.y0) + 4);
+            }
+          }
+          targetCtx.restore();
+        }
+      }
+
+      function render() {
+        drawScene(ctx, state.showBoxes || state.selectedId !== null);
+      }
+
+      // ---------- Upload Screenshot ----------
+      function handleFileUpload(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            state.hasImage = true;
+            state.imgWidth = img.naturalWidth;
+            state.imgHeight = img.naturalHeight;
+            state.words = [];
+            state.edits = {};
+            state.selectedId = null;
+            state.showBoxes = false;
+            state.pickMode = null;
+
+            origCanvas.width = state.imgWidth;
+            origCanvas.height = state.imgHeight;
+            origCtx.clearRect(0, 0, state.imgWidth, state.imgHeight);
+            origCtx.drawImage(img, 0, 0);
+
+            els.canvas.width = state.imgWidth;
+            els.canvas.height = state.imgHeight;
+
+            els.emptyState.classList.add('hidden');
+            els.canvasContainer.classList.remove('hidden');
+            els.scanBtn.disabled = false;
+            els.toggleBoxesBtn.disabled = false;
+            els.addManualBtn.disabled = false;
+            els.saveBtn.disabled = false;
+
+            els.editSheet.classList.add('hidden');
+            updateShowBoxesUI();
+            updatePickModeUI();
+            render();
+            showBanner(`Loaded ${state.imgWidth}×${state.imgHeight}px (1:1). Tap "Auto Scan".`, 'success');
+          };
+          img.onerror = () => showBanner('Image load nahi hui. Koi aur screenshot try karein.', 'error');
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // ---------- Icon / symbol cleanup (coins, bullets, @ etc. stay untouched) ----------
+      const REAL_CHAR = /[\p{L}\p{N}\u20B9$\u20AC\u00A3%().,:+\-\/&'"]/u;
+
+      function snapToGap(bbox, cutX, radius) {
+        const w = state.imgWidth, h = state.imgHeight;
+        const y0 = clamp(Math.floor(bbox.y0), 0, h - 1);
+        const y1 = clamp(Math.ceil(bbox.y1), y0 + 1, h);
+        const ya = Math.max(0, y0 - 3);
+        const xa = clamp(Math.floor(cutX - radius), 0, w - 2);
+        const xb = clamp(Math.ceil(cutX + radius), xa + 1, w);
+        const bw = xb - xa, bh = y1 - ya;
+        const d = origCtx.getImageData(xa, ya, bw, bh).data;
+        let br = 0, bgc = 0, bb = 0;
+        for (let px = 0; px < bw; px++) { br += d[px * 4]; bgc += d[px * 4 + 1]; bb += d[px * 4 + 2]; }
+        br /= bw; bgc /= bw; bb /= bw;
+        let best = cutX, bestScore = Infinity;
+        for (let px = 0; px < bw; px++) {
+          let ink = 0;
+          for (let py = y0 - ya; py < bh; py++) {
+            const i = (py * bw + px) * 4;
+            if (Math.abs(d[i] - br) + Math.abs(d[i + 1] - bgc) + Math.abs(d[i + 2] - bb) > 60) ink++;
+          }
+          const score = ink + Math.abs(xa + px - cutX) * 0.05;
+          if (score < bestScore) { bestScore = score; best = xa + px; }
+        }
+        return best;
+      }
+
+      function stripSymbolEdges(rw, text) {
+        const chars = Array.from(text);
+        let L = 0, T = 0;
+        while (L < chars.length && !REAL_CHAR.test(chars[L])) L++;
+        if (L >= chars.length) return null; // only icon/symbol, skip the box
+        while (T < chars.length - L - 1 && !REAL_CHAR.test(chars[chars.length - 1 - T])) T++;
+        const bbox = { x0: rw.bbox.x0, y0: rw.bbox.y0, x1: rw.bbox.x1, y1: rw.bbox.y1 };
+        if (L === 0 && T === 0) return { text, bbox };
+        const core = chars.slice(L, chars.length - T).join('');
+        const syms = Array.isArray(rw.symbols) ? rw.symbols : [];
+        const charW = (bbox.x1 - bbox.x0) / chars.length;
+        if (syms.length === chars.length && syms.every((q) => q && q.bbox)) {
+          if (L > 0) bbox.x0 = syms[L].bbox.x0;
+          if (T > 0) bbox.x1 = syms[chars.length - 1 - T].bbox.x1;
+        } else {
+          if (L > 0) bbox.x0 = snapToGap(rw.bbox, rw.bbox.x0 + charW * L, charW * 0.8);
+          if (T > 0) bbox.x1 = snapToGap(rw.bbox, rw.bbox.x1 - charW * T, charW * 0.8);
+        }
+        return { text: core, bbox };
+      }
+
+      // ---------- Auto Scan OCR ----------
+      async function runAutoScan() {
+        if (!state.hasImage || state.isScanning) return;
+        state.isScanning = true;
+        els.scanBtn.disabled = true;
+        showBanner('Loading Tesseract.js OCR engine...', 'info');
+
+        try {
+          const Tesseract = await loadTesseract();
+          showBanner('Scanning words & numbers...', 'info');
+
+          const dataUrl = origCanvas.toDataURL('image/png');
+          const logger = (m) => {
+            if (!m) return;
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              showBanner(`Scanning... ${Math.round(m.progress * 100)}%`, 'info');
+            } else if (typeof m.status === 'string' && m.status.indexOf('loading') === 0) {
+              showBanner(`OCR data download ho raha hai (pehli baar 10-20 sec lag sakte hain)... ${Math.round((m.progress || 0) * 100)}%`, 'info');
+            }
+          };
+          let result;
+          try {
+            result = await Tesseract.recognize(dataUrl, 'eng', { logger });
+          } catch (e1) {
+            showBanner('Dusre server se try kar raha hoon...', 'info');
+            result = await Tesseract.recognize(dataUrl, 'eng', {
+              logger,
+              workerBlobURL: false,
+              workerPath: 'https://unpkg.com/tesseract.js@5/dist/worker.min.js',
+              corePath: 'https://unpkg.com/tesseract.js-core@5/',
+              langPath: 'https://tessdata.projectnaptha.com/4.0.0'
+            });
+          }
+
+          const rawWords = (result && result.data && result.data.words) ? result.data.words : [];
+          const manualBoxes = state.words.filter((w) => w.isManual);
+          const ocrBoxes = [];
+
+          for (let i = 0; i < rawWords.length; i++) {
+            const rw = rawWords[i];
+            const cleanText = (rw.text || '').trim();
+            if (!cleanText || !rw.bbox) continue;
+            const fixed = stripSymbolEdges(rw, cleanText);
+            if (!fixed) continue;
+            if ((fixed.bbox.x1 - fixed.bbox.x0) > 2 && (fixed.bbox.y1 - fixed.bbox.y0) > 2) {
+              ocrBoxes.push({
+                id: `ocr_${i}_${Date.now()}`,
+                text: fixed.text,
+                bbox: fixed.bbox,
+                isManual: false
+              });
+            }
+          }
+
+          state.words = [...ocrBoxes, ...manualBoxes];
+          state.selectedId = null;
+          state.showBoxes = true;
+          updateShowBoxesUI();
+          render();
+
+          if (ocrBoxes.length > 0) {
+            showBanner(`${ocrBoxes.length} words/numbers mile. Kisi bhi box par tap karein!`, 'success');
+          } else {
+            showBanner('Koi text detect nahi hua. "+ Manual Box" try karein.', 'info');
+          }
+        } catch (err) {
+          const raw = (err && err.message) ? err.message : String(err || 'unknown');
+          if (/Worker|cannot be accessed|origin|blob/i.test(raw)) {
+            showBanner('Is preview/viewer mein OCR block hai. File ko Chrome browser mein kholo (Files app > file > Open with Chrome). Tab tak "+ Manual Box" use karein.', 'amber');
+          } else {
+            showBanner('Auto Scan error: ' + raw + ' | "+ Manual Box" use kar sakte hain.', 'error');
+          }
+        } finally {
+          state.isScanning = false;
+          els.scanBtn.disabled = false;
+        }
+      }
+
+      // ---------- Edit Sheet Sync ----------
+      function syncSheetUI(word) {
+        const edit = state.edits[word.id];
+        if (!edit) return;
+
+        els.sheetTitle.textContent = word.isManual ? 'Edit Manual Box' : 'Edit Word';
+        els.deleteWordBtn.classList.toggle('hidden', !word.isManual);
+
+        els.textInput.value = edit.text;
+        els.fontSizeSlider.value = edit.fontSize;
+        els.fontSizeVal.textContent = `${edit.fontSize % 1 === 0 ? edit.fontSize : edit.fontSize.toFixed(1)}px`;
+
+        const sw = Number(edit.strokeWidth || 0);
+        els.strokeSlider.value = sw;
+        els.strokeVal.textContent = `${sw.toFixed(1)}px`;
+
+        els.fontFamilySelect.value = edit.fontFamily;
+        els.textColorInput.value = edit.textColor;
+        els.textColorHex.textContent = edit.textColor.toUpperCase();
+        els.bgColorInput.value = edit.bgColor;
+        els.bgModeLabel.textContent = edit.useCustomBg ? 'Manual' : 'Auto';
+        els.bgModeLabel.style.color = edit.useCustomBg ? '#fbbf24' : '#34d399';
+
+        els.offsetVal.textContent = `X: ${edit.offsetX || 0}px, Y: ${edit.offsetY || 0}px`;
+
+        const weightButtons = document.querySelectorAll('.weight-btn');
+        for (let i = 0; i < weightButtons.length; i++) {
+          const btn = weightButtons[i];
+          btn.classList.toggle('btn-primary', btn.dataset.weight === String(edit.weight));
+        }
+      }
+
+      function selectWord(word) {
+        if (!word) return;
+        state.selectedId = word.id;
+        state.pickMode = null;
+        updatePickModeUI();
+
+        if (!state.edits[word.id]) {
+          const style = sampleWordStyle(word.bbox);
+          state.edits[word.id] = {
+            text: word.text,
+            fontSize: style.fontSize,
+            weight: style.weight,
+            strokeWidth: style.strokeWidth,
+            fontFamily: 'Roboto, system-ui, sans-serif',
+            textColor: style.textColor,
+            bgColor: style.bgColor,
+            topBg: style.topBg,
+            bottomBg: style.bottomBg,
+            useCustomBg: false,
+            offsetX: 0,
+            offsetY: 0
+          };
+        }
+
+        syncSheetUI(word);
+        els.editSheet.classList.remove('hidden');
+        render();
+      }
+
+      function finishEditingClean() {
+        state.showBoxes = false;
+        state.selectedId = null;
+        state.pickMode = null;
+        updateShowBoxesUI();
+        updatePickModeUI();
+        els.editSheet.classList.add('hidden');
+        render();
+      }
+
+      // ---------- Canvas Pointer Hit-Testing (CSS scaling safe) ----------
+      function getCanvasPoint(clientX, clientY) {
+        const rect = els.canvas.getBoundingClientRect();
+        const scaleX = els.canvas.width / Math.max(1, rect.width);
+        const scaleY = els.canvas.height / Math.max(1, rect.height);
+        return {
+          x: clamp(Math.floor((clientX - rect.left) * scaleX), 0, state.imgWidth - 1),
+          y: clamp(Math.floor((clientY - rect.top) * scaleY), 0, state.imgHeight - 1)
+        };
+      }
+
+      function findWordAt(x, y) {
+        const pad = 8;
+        for (let i = state.words.length - 1; i >= 0; i--) {
+          const w = state.words[i];
+          const b = w.bbox;
+          if (x >= b.x0 - pad && x <= b.x1 + pad && y >= b.y0 - pad && y <= b.y1 + pad) {
+            return w;
+          }
+        }
+        return null;
+      }
+
+      els.canvas.addEventListener('click', (e) => {
+        if (!state.hasImage) return;
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+
+        // Eyedropper mode samples exact RGB from original 1:1 image
+        if (state.pickMode && state.selectedId) {
+          const edit = state.edits[state.selectedId];
+          const pixel = origCtx.getImageData(pt.x, pt.y, 1, 1).data;
+          const hex = rgbToHex(pixel[0], pixel[1], pixel[2]);
+          if (edit) {
+            if (state.pickMode === 'text') {
+              edit.textColor = hex;
+            } else {
+              edit.bgColor = hex;
+              edit.useCustomBg = true;
+            }
+            const word = state.words.find((w) => w.id === state.selectedId);
+            if (word) syncSheetUI(word);
+            render();
+            showBanner(`Color picked: ${hex.toUpperCase()}`, 'success');
+          }
+          state.pickMode = null;
+          updatePickModeUI();
+          return;
+        }
+
+        const hit = findWordAt(pt.x, pt.y);
+        if (hit) {
+          selectWord(hit);
+        } else {
+          finishEditingClean();
+        }
+      });
+
+      // ---------- Manual Box ----------
+      function addManualBox() {
+        if (!state.hasImage) return;
+        const bw = Math.min(180, Math.round(state.imgWidth * 0.35));
+        const bh = Math.min(48, Math.round(state.imgHeight * 0.06));
+        const x0 = Math.round((state.imgWidth - bw) / 2);
+        const y0 = Math.round((state.imgHeight - bh) / 2);
+
+        const newWord = {
+          id: `manual_${state.manualCounter++}_${Date.now()}`,
+          text: '123',
+          bbox: { x0, y0, x1: x0 + bw, y1: y0 + bh },
+          isManual: true
+        };
+        state.words.push(newWord);
+        state.showBoxes = true;
+        updateShowBoxesUI();
+        selectWord(newWord);
+        showBanner('Manual box add ho gaya. Arrow buttons se Upar/Neeche set karein.', 'info');
+      }
+
+      // ---------- Lossless 1:1 PNG Export ----------
+      function exportPNG() {
+        if (!state.hasImage) return;
+
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = state.imgWidth;
+        exportCanvas.height = state.imgHeight;
+        const exportCtx = exportCanvas.getContext('2d');
+        drawScene(exportCtx, false);
+
+        exportCanvas.toBlob((blob) => {
+          if (!blob) {
+            showBanner('PNG export fail ho gaya.', 'error');
+            return;
+          }
+
+          if (state.exportBlobUrl) {
+            URL.revokeObjectURL(state.exportBlobUrl);
+          }
+          const url = URL.createObjectURL(blob);
+          state.exportBlobUrl = url;
+          const filename = `edited-screenshot-${Date.now()}.png`;
+
+          // Try automatic download
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+
+          // Open mobile fallback modal for long-press save
+          els.exportPreviewImg.src = url;
+          els.exportDownloadLink.href = url;
+          els.exportDownloadLink.download = filename;
+          els.exportModal.classList.remove('hidden');
+        }, 'image/png');
+      }
+
+      // ---------- Events ----------
+      els.uploadBtn.addEventListener('click', () => els.fileInput.click());
+      els.emptyUploadBtn.addEventListener('click', () => els.fileInput.click());
+      els.fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleFileUpload(file);
+        e.target.value = '';
+      });
+
+      els.scanBtn.addEventListener('click', runAutoScan);
+      els.addManualBtn.addEventListener('click', addManualBox);
+      els.saveBtn.addEventListener('click', exportPNG);
+
+      els.toggleBoxesBtn.addEventListener('click', () => {
+        state.showBoxes = !state.showBoxes;
+        if (!state.showBoxes) {
+          state.selectedId = null;
+          state.pickMode = null;
+          updatePickModeUI();
+          els.editSheet.classList.add('hidden');
+        }
+        updateShowBoxesUI();
+        render();
+      });
+
+      els.statusCloseBtn.addEventListener('click', hideBanner);
+      els.doneBtn.addEventListener('click', finishEditingClean);
+
+      els.resetWordBtn.addEventListener('click', () => {
+        if (!state.selectedId) return;
+        delete state.edits[state.selectedId];
+        const word = state.words.find((w) => w.id === state.selectedId);
+        if (word) selectWord(word);
+      });
+
+      els.deleteWordBtn.addEventListener('click', () => {
+        if (!state.selectedId) return;
+        state.words = state.words.filter((w) => w.id !== state.selectedId);
+        delete state.edits[state.selectedId];
+        state.selectedId = null;
+        els.editSheet.classList.add('hidden');
+        render();
+      });
+
+      els.textInput.addEventListener('input', (e) => {
+        const edit = state.edits[state.selectedId];
+        if (!edit) return;
+        edit.text = e.target.value;
+        render();
+      });
+
+      function setFontSize(val) {
+        const edit = state.edits[state.selectedId];
+        if (!edit) return;
+        edit.fontSize = clamp(Math.round(val * 2) / 2, 8, 200);
+        els.fontSizeSlider.value = edit.fontSize;
+        els.fontSizeVal.textContent = `${edit.fontSize % 1 === 0 ? edit.fontSize : edit.fontSize.toFixed(1)}px`;
+        render();
+      }
+
+      els.fontSizeSlider.addEventListener('input', (e) => setFontSize(Number(e.target.value)));
+      els.fontMinusBtn.addEventListener('click', () => {
+        const edit = state.edits[state.selectedId];
+        if (edit) setFontSize(edit.fontSize - 0.5);
+      });
+      els.fontPlusBtn.addEventListener('click', () => {
+        const edit = state.edits[state.selectedId];
+        if (edit) setFontSize(edit.fontSize + 0.5);
+      });
+
+      els.strokeSlider.addEventListener('input', (e) => {
+        const edit = state.edits[state.selectedId];
+        if (!edit) return;
+        edit.strokeWidth = Number(e.target.value);
+        els.strokeVal.textContent = `${edit.strokeWidth.toFixed(1)}px`;
+        render();
+      });
+
+      document.querySelectorAll('.weight-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const edit = state.edits[state.selectedId];
+          if (!edit) return;
+          edit.weight = btn.dataset.weight;
+          const word = state.words.find((w) => w.id === state.selectedId);
+          if (word) syncSheetUI(word);
+          render();
+        });
+      });
+
+      els.fontFamilySelect.addEventListener('change', (e) => {
+        const edit = state.edits[state.selectedId];
+        if (!edit) return;
+        edit.fontFamily = e.target.value;
+        render();
+      });
+
+      els.textColorInput.addEventListener('input', (e) => {
+        const edit = state.edits[state.selectedId];
+        if (!edit) return;
+        edit.textColor = e.target.value;
+        els.textColorHex.textContent = e.target.value.toUpperCase();
+        render();
+      });
+
+      els.bgColorInput.addEventListener('input', (e) => {
+        const edit = state.edits[state.selectedId];
+        if (!edit) return;
+        edit.bgColor = e.target.value;
+        edit.useCustomBg = true;
+        els.bgModeLabel.textContent = 'Manual';
+        els.bgModeLabel.style.color = '#fbbf24';
+        render();
+      });
+
+      els.pickTextBtn.addEventListener('click', () => {
+        state.pickMode = state.pickMode === 'text' ? null : 'text';
+        updatePickModeUI();
+      });
+
+      els.pickBgBtn.addEventListener('click', () => {
+        state.pickMode = state.pickMode === 'bg' ? null : 'bg';
+        updatePickModeUI();
+      });
+
+      function nudge(dx, dy) {
+        const edit = state.edits[state.selectedId];
+        if (!edit) return;
+        edit.offsetX = (edit.offsetX || 0) + dx;
+        edit.offsetY = (edit.offsetY || 0) + dy;
+        els.offsetVal.textContent = `X: ${edit.offsetX}px, Y: ${edit.offsetY}px`;
+        render();
+      }
+
+      els.stepToggleBtn.addEventListener('click', () => {
+        state.nudgeStep = state.nudgeStep === 1 ? 5 : 1;
+        els.stepToggleBtn.textContent = `Step: ${state.nudgeStep}px`;
+        els.stepToggleBtn.classList.toggle('btn-active-blue', state.nudgeStep === 1);
+        els.stepToggleBtn.classList.toggle('btn-active-amber', state.nudgeStep === 5);
+      });
+
+      els.nudgeResetBtn.addEventListener('click', () => {
+        const edit = state.edits[state.selectedId];
+        if (!edit) return;
+        edit.offsetX = 0;
+        edit.offsetY = 0;
+        els.offsetVal.textContent = 'X: 0px, Y: 0px';
+        render();
+      });
+
+      els.nudgeLeftBtn.addEventListener('click', () => nudge(-state.nudgeStep, 0));
+      els.nudgeRightBtn.addEventListener('click', () => nudge(state.nudgeStep, 0));
+      els.nudgeUpBtn.addEventListener('click', () => nudge(0, -state.nudgeStep));
+      els.nudgeDownBtn.addEventListener('click', () => nudge(0, state.nudgeStep));
+
+      const closeModal = () => els.exportModal.classList.add('hidden');
+      els.closeExportModalBtn.addEventListener('click', closeModal);
+      els.closeExportModalBtn2.addEventListener('click', closeModal);
+    })();
+  </script>
+<script>
+    try { if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); } } catch (e) {}
+  </script>
+</body>
+</html>
